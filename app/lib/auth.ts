@@ -10,7 +10,11 @@ export const auth = betterAuth({
   database: mongodbAdapter(db),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [process.env.BETTER_AUTH_URL || "http://localhost:3000"],
+  trustedOrigins: [
+  "http://localhost:3000",
+  "https://pizzahub-client-rose.vercel.app",
+  "https://pizzahub-client-bhbwiehfo-hbm11.vercel.app",
+],
   emailAndPassword: {
     enabled: true,
   },
