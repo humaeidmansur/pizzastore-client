@@ -6,15 +6,24 @@ import { nextCookies } from "better-auth/next-js";
 const mongoClient = new MongoClient(process.env.MONGODB_URI!);
 const db = mongoClient.db(process.env.DB_NAME || "pizzahub");
 
+const appURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      "http://localhost:3000",
+      appURL,
+      process.env.NEXT_PUBLIC_APP_URL,
+      process.env.CLIENT_URL,
+      "https://pizzahub-client-rose.vercel.app",
+    ].filter(Boolean) as string[]
+  )
+);
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [
-  "http://localhost:3000",
-  "https://pizzahub-client-rose.vercel.app",
-  "https://pizzahub-client-bhbwiehfo-hbm11.vercel.app",
-],
+  baseURL: appURL,
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
   },
@@ -78,3 +87,4 @@ export const auth = betterAuth({
   },
   plugins: [nextCookies()],
 });
+

@@ -1,6 +1,10 @@
-import { NextRequest } from "next/server";
+﻿import { NextRequest } from "next/server";
 
-const API_BASE = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE =
+  process.env.BACKEND_API_URL ||
+  process.env.API_URL_INTERNAL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000";
 
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -11,6 +15,11 @@ async function proxy(req: NextRequest, context: Context) {
   const headers = new Headers(req.headers);
   headers.delete("host");
   headers.delete("content-length");
+  // Forward the original host/proto for debugging/auditing on the backend if needed.
+  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (proto) headers.set("x-forwarded-proto", proto);
+  if (host) headers.set("x-forwarded-host", host);
 
   const body = ["GET", "HEAD"].includes(req.method) ? undefined : await req.arrayBuffer();
 
@@ -25,6 +34,7 @@ async function proxy(req: NextRequest, context: Context) {
   upstream.headers.forEach((value, key) => {
     const lower = key.toLowerCase();
     if (["content-encoding", "content-length", "transfer-encoding", "connection"].includes(lower)) return;
+    // Avoid leaking upstream cookie domain/path issues; pass through as-is.
     responseHeaders.append(key, value);
   });
 
