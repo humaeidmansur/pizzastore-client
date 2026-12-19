@@ -80,14 +80,12 @@ export function ProfileInner({ role }: { role: "customer" | "vendor" | "admin" }
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="image">Profile image URL</Label>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                {role !== "customer" && (
-                  <ImageUploadButton
-                    purpose="profile"
-                    label="Upload Picture"
-                    disabled={saving}
-                    onUploaded={(url) => setImage(url)}
-                  />
-                )}
+                <ImageUploadButton
+                  purpose="profile"
+                  label="Upload Picture"
+                  disabled={saving}
+                  onUploaded={(url) => setImage(url)}
+                />
                 <Input id="image" value={image} onChange={(e) => setImage(e.target.value)} className="bg-white flex-1" placeholder="https://..." />
               </div>
               <p className="text-xs text-[#8A7A74]">New uploads are hosted on Cloudinary. Existing image URLs remain supported.</p>

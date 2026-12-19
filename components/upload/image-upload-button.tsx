@@ -10,6 +10,8 @@ import { toast } from "sonner";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
+type UploadStatus = { kind: "success" | "error"; text: string };
+
 type ImageUploadButtonProps = {
   purpose: UploadPurpose;
   onUploaded: (url: string) => void;
@@ -25,19 +27,28 @@ export function ImageUploadButton({
 }: ImageUploadButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [status, setStatus] = useState<UploadStatus | null>(null);
 
   async function handleFile(file?: File | null) {
     if (!file) return;
+    setStatus(null);
+
     if (!ALLOWED_TYPES.has(file.type)) {
-      toast.error("Only JPEG, PNG, WebP, and GIF images are allowed.");
+      const text = "Only JPEG, PNG, WebP, and GIF images are allowed.";
+      setStatus({ kind: "error", text });
+      toast.error(text);
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("Image must be 5MB or smaller.");
+      const text = "Image must be 5MB or smaller.";
+      setStatus({ kind: "error", text });
+      toast.error(text);
       return;
     }
 
     setUploading(true);
+    setProgress(0);
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -45,18 +56,27 @@ export function ImageUploadButton({
         reader.onerror = () => reject(new Error("Failed to read image"));
         reader.readAsDataURL(file);
       });
-      const res = await apiUploadImage(base64, file.name.replace(/\.[^.]+$/, ""), purpose);
+      const res = await apiUploadImage(
+        base64,
+        file.name.replace(/\.[^.]+$/, ""),
+        purpose,
+        setProgress
+      );
       onUploaded(res.url);
-      toast.success("Image uploaded.");
+      const text = purpose === "profile" ? "Profile picture uploaded and saved." : "Image uploaded.";
+      setStatus({ kind: "success", text });
+      toast.success(text);
     } catch (e: unknown) {
-      toast.error((e instanceof Error ? e.message : "") || "Image upload failed.");
+      const text = (e instanceof Error ? e.message : "") || "Image upload failed.";
+      setStatus({ kind: "error", text });
+      toast.error(text);
     } finally {
       setUploading(false);
     }
   }
 
   return (
-    <>
+    <div className="flex flex-col items-start gap-2">
       <input
         ref={inputRef}
         type="file"
@@ -75,8 +95,31 @@ export function ImageUploadButton({
         disabled={disabled || uploading}
         className="rounded-full"
       >
-        <Upload className="h-4 w-4" /> {uploading ? "Uploading..." : label}
+        <Upload className="h-4 w-4" /> {uploading ? `Uploading ${progress}%` : label}
       </Button>
-    </>
+      {uploading && (
+        <div
+          className="h-1.5 w-40 overflow-hidden rounded-full bg-[#F3EAE3]"
+          role="progressbar"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Image upload progress"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-150"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
+      {status && (
+        <p
+          aria-live="polite"
+          className={`text-xs ${status.kind === "error" ? "text-red-700" : "text-green-700"}`}
+        >
+          {status.text}
+        </p>
+      )}
+    </div>
   );
 }

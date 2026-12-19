@@ -8,6 +8,9 @@ Next.js App Router frontend for PizzaHub.
 - Role-based dashboards: customer, vendor, admin
 - Customer: browse/search/filter/sort menu, cart, place order, order history, cancel pending, profile
 - Vendor: menu CRUD with Cloudinary upload, profile picture upload, order management (accept/reject/delivered), subscription page
+- Customers: profile picture upload with preview and progress; uploaded `secure_url` is saved to the authenticated user profile
+- Customers: order history search, status filters, details, pending cancellation, and safe hide/restore for cancelled/delivered orders
+- Vendors: Premium cancellation at period end or immediately, with confirmation and Stripe webhook-driven status updates
 - Admin: stats, users/roles, menu approvals, orders, transactions
 - Responsive UI with Tailwind + shadcn/ui + Lucide + Framer Motion
 

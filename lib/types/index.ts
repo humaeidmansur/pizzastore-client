@@ -39,6 +39,8 @@ export type Order = {
   deliveryAddress: string;
   phone: string;
   note?: string;
+  customerHiddenAt?: string | null;
+  updatedAt?: string;
   createdAt: string;
 };
 
