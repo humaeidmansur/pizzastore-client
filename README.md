@@ -23,13 +23,13 @@ App default: http://localhost:3000
 
 ## Scripts
 - 
-pm run dev
+npm run dev
 - 
-pm run build
+npm run build
 - 
-pm run start
+npm run start
 - 
-pm run lint
+npm run lint
 
 ## Environment Variables
 See .env.example.
