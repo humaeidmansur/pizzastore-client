@@ -11,6 +11,7 @@ import { apiFetch } from "@/lib/api";
 import type { MenuItem } from "@/lib/types";
 import { CATEGORIES } from "@/lib/types";
 import { useCart } from "@/components/cart/cart-context";
+import { usePurchaseAccess } from "@/lib/use-purchase-access";
 import { toast } from "sonner";
 
 export default function MenuPage() {
@@ -18,6 +19,7 @@ export default function MenuPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { addItem } = useCart();
+  const { canPurchase, purchaseBlocked, blockedMessage } = usePurchaseAccess();
 
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +58,10 @@ export default function MenuPage() {
   }, [queryString]);
 
   function handleAdd(item: MenuItem) {
+    if (!canPurchase) {
+      toast.error(blockedMessage || "You cannot add items to the cart.");
+      return;
+    }
     const res = addItem(item, 1);
     if (!res.ok) { toast.error(res.message || "Could not add item to cart."); return; }
     toast.success(`${item.name} added to cart.`);
@@ -80,6 +86,11 @@ export default function MenuPage() {
       </section>
 
       <div className="container-shell py-10">
+        {purchaseBlocked && (
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            {blockedMessage}
+          </div>
+        )}
         <div className="surface rounded-2xl p-4 md:p-5 mb-8">
           <div className="grid gap-4 md:grid-cols-[1fr_220px_220px_auto] md:items-end">
             <div className="space-y-2">
@@ -161,7 +172,15 @@ export default function MenuPage() {
 
         {!error && !loading && items.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-            {items.map((item) => <MenuCard key={item.id} item={item} onAdd={handleAdd} />)}
+            {items.map((item) => (
+              <MenuCard
+                key={item.id}
+                item={item}
+                onAdd={handleAdd}
+                canPurchase={canPurchase}
+                purchaseBlocked={purchaseBlocked}
+              />
+            ))}
           </div>
         )}
       </div>

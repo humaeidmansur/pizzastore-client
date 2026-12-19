@@ -11,14 +11,14 @@ import { apiFetch } from "@/lib/api";
 import type { MenuItem } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "@/components/cart/cart-context";
-import { authClient } from "@/app/lib/auth-client";
+import { usePurchaseAccess } from "@/lib/use-purchase-access";
 import { toast } from "sonner";
 
 export default function MenuItemDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { addItem } = useCart();
-  const { data: session } = authClient.useSession();
+  const { canPurchase, purchaseBlocked, blockedMessage, isAuthenticated, isPending } = usePurchaseAccess();
   const [item, setItem] = useState<MenuItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,14 +46,12 @@ export default function MenuItemDetailsPage() {
 
   function handleAdd() {
     if (!item) return;
-    const role = (session?.user as { role?: string } | undefined)?.role;
-    if (role === "admin") {
-      toast.error("Admins cannot place customer orders.");
+    if (purchaseBlocked) {
+      toast.error(blockedMessage);
       return;
     }
-    const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
-    if (role === "vendor" && sessionUserId === item.vendorId) {
-      toast.error("You cannot order your own products.");
+    if (!canPurchase) {
+      toast.error("Checking your account permissions. Please try again.");
       return;
     }
     const res = addItem(item, qty);
@@ -65,7 +63,11 @@ export default function MenuItemDetailsPage() {
   }
 
   function handleOrderNow() {
-    if (!session?.user) {
+    if (purchaseBlocked) {
+      toast.error(blockedMessage);
+      return;
+    }
+    if (!isAuthenticated) {
       router.push(`/login?next=/menu/${params.id}`);
       return;
     }
@@ -161,17 +163,25 @@ export default function MenuItemDetailsPage() {
                   </div>
                 </div>
               </div>
-              <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <Button onClick={handleAdd} size="lg" className="rounded-full bg-primary hover:bg-[#8E3225] flex-1">
-                  <ShoppingCart className="h-4 w-4" /> Add to Cart
-                </Button>
-                <Button onClick={handleOrderNow} size="lg" variant="outline" className="rounded-full border-[#D9C4B8] bg-transparent text-[#5A1712] hover:bg-[#FBF6F1] flex-1">
-                  Order Now
-                </Button>
-              </div>
-              <p className="mt-4 flex items-center gap-2 text-xs text-[#6F5B55]">
-                <ShieldCheck className="h-4 w-4 text-primary" /> Secure ordering and trusted local vendors.
-              </p>
+              {purchaseBlocked ? (
+                <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                  {blockedMessage}
+                </div>
+              ) : (
+                <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                  <Button onClick={handleAdd} size="lg" disabled={isPending} className="rounded-full bg-primary hover:bg-[#8E3225] flex-1">
+                    <ShoppingCart className="h-4 w-4" /> Add to Cart
+                  </Button>
+                  <Button onClick={handleOrderNow} size="lg" variant="outline" disabled={isPending} className="rounded-full border-[#D9C4B8] bg-transparent text-[#5A1712] hover:bg-[#FBF6F1] flex-1">
+                    Order Now
+                  </Button>
+                </div>
+              )}
+              {!purchaseBlocked && (
+                <p className="mt-4 flex items-center gap-2 text-xs text-[#6F5B55]">
+                  <ShieldCheck className="h-4 w-4 text-primary" /> Secure ordering and trusted local vendors.
+                </p>
+              )}
             </div>
           </div>
         </div>

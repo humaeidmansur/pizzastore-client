@@ -25,6 +25,7 @@ const empty: FormState = { name: "", description: "", category: "Cheese", price:
 export default function VendorMenuPage() {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [form, setForm] = useState<FormState>(empty);
@@ -32,15 +33,25 @@ export default function VendorMenuPage() {
   const [uploading, setUploading] = useState(false);
 
   async function load() {
+    setError("");
     try { const d = await apiFetch<{ items: MenuItem[] }>("/vendor/menu"); setItems(d.items || []); }
-    catch (e: unknown) { toast.error((e instanceof Error ? e.message : "") || "Failed to load menu items."); }
+    catch (e: unknown) {
+      const message = (e instanceof Error ? e.message : "") || "Failed to load menu items.";
+      setError(message);
+      toast.error(message);
+    }
     finally { setLoading(false); }
   }
   useEffect(() => {
     let active = true;
     apiFetch<{ items: MenuItem[] }>("/vendor/menu")
       .then((d) => { if (active) setItems(d.items || []); })
-      .catch((e: unknown) => { if (active) toast.error((e instanceof Error ? e.message : "") || "Failed to load menu items."); })
+      .catch((e: unknown) => {
+        if (!active) return;
+        const message = (e instanceof Error ? e.message : "") || "Failed to load menu items.";
+        setError(message);
+        toast.error(message);
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -146,9 +157,15 @@ export default function VendorMenuPage() {
             </Dialog>
           </div>
 
+          {error && (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              <p>{error}</p>
+              <Button variant="outline" onClick={load} className="mt-3 border-red-200 text-red-700 hover:bg-red-50">Try Again</Button>
+            </div>
+          )}
           {loading ? (
             <div className="mt-6 space-y-3">{[1,2,3].map(i=><div key={i} className="h-16 rounded-xl bg-[#F3EAE3] animate-pulse" />)}</div>
-          ) : items.length === 0 ? (
+          ) : error ? null : items.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-border p-10 text-center text-[#6F5B55]">No menu items yet. Add your first pizza.</div>
           ) : (
             <div className="mt-6 overflow-x-auto">

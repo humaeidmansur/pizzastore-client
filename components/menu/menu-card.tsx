@@ -8,7 +8,17 @@ import { Badge } from "@/components/ui/badge";
 import type { MenuItem } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 
-export function MenuCard({ item, onAdd }: { item: MenuItem; onAdd?: (item: MenuItem) => void }) {
+export function MenuCard({
+  item,
+  onAdd,
+  canPurchase = true,
+  purchaseBlocked = false,
+}: {
+  item: MenuItem;
+  onAdd?: (item: MenuItem) => void;
+  canPurchase?: boolean;
+  purchaseBlocked?: boolean;
+}) {
   return (
     <div className="group surface rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(90,23,18,0.12)]">
       <Link href={`/menu/${item.id}`} className="block relative aspect-[4/3] overflow-hidden bg-[#F3EAE3]">
@@ -35,7 +45,7 @@ export function MenuCard({ item, onAdd }: { item: MenuItem; onAdd?: (item: MenuI
         </div>
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="font-display text-2xl font-bold text-primary">{formatPrice(item.price)}</span>
-          {onAdd ? (
+          {onAdd && canPurchase ? (
             <Button onClick={() => onAdd(item)} className="rounded-full bg-primary hover:bg-[#8E3225]">
               <ShoppingCart className="h-4 w-4" /> Add
             </Button>
@@ -45,6 +55,9 @@ export function MenuCard({ item, onAdd }: { item: MenuItem; onAdd?: (item: MenuI
             </Link>
           )}
         </div>
+        {purchaseBlocked && (
+          <p className="mt-2 text-xs text-[#8A7A74]">Vendors cannot purchase pizzas.</p>
+        )}
       </div>
     </div>
   );

@@ -22,12 +22,30 @@ type Stats = {
 export default function VendorOverviewPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const d = await apiFetch<{ stats: Stats }>("/vendor/stats");
+      setStats(d.stats);
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Failed to load dashboard statistics.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
+    let active = true;
     apiFetch<{ stats: Stats }>("/vendor/stats")
-      .then((d) => setStats(d.stats))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((d) => { if (active) setStats(d.stats); })
+      .catch((e: unknown) => {
+        if (active) setError((e instanceof Error ? e.message : "") || "Failed to load dashboard statistics.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const cards = [
@@ -40,11 +58,17 @@ export default function VendorOverviewPage() {
   return (
     <RoleGuard allow={["vendor"]}>
       <DashboardShell role="vendor" title="Overview" description="Manage your menu, orders, and subscription.">
+        {error && (
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p>{error}</p>
+            <Button variant="outline" onClick={load} className="mt-3 border-red-200 text-red-700 hover:bg-red-50">Try Again</Button>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((c) => (
             <div key={c.label} className="surface rounded-2xl p-5">
               <div className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${c.color}`}><c.icon className="h-5 w-5" /></div>
-              <p className="mt-4 text-2xl font-bold text-[#2A1A17]">{loading ? "—" : c.value}</p>
+              <p className="mt-4 text-2xl font-bold text-[#2A1A17]">{loading || error ? "—" : c.value}</p>
               <p className="text-sm text-[#6F5B55]">{c.label}</p>
             </div>
           ))}

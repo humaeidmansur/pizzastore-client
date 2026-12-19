@@ -23,14 +23,19 @@ function StatusBadge({ status }: { status: string }) {
 export default function VendorOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function load() {
+    setLoading(true);
+    setError("");
     try {
       const d = await apiFetch<{ orders: Order[] }>("/orders/vendor");
       setOrders(d.orders || []);
     } catch (e: unknown) {
-      toast.error((e instanceof Error ? e.message : "") || "Failed to load orders.");
+      const message = (e instanceof Error ? e.message : "") || "Failed to load orders.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -40,7 +45,12 @@ export default function VendorOrdersPage() {
     let active = true;
     apiFetch<{ orders: Order[] }>("/orders/vendor")
       .then((d) => { if (active) setOrders(d.orders || []); })
-      .catch((e: unknown) => { if (active) toast.error((e instanceof Error ? e.message : "") || "Failed to load orders."); })
+      .catch((e: unknown) => {
+        if (!active) return;
+        const message = (e instanceof Error ? e.message : "") || "Failed to load orders.";
+        setError(message);
+        toast.error(message);
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -64,6 +74,11 @@ export default function VendorOrdersPage() {
         <div className="surface rounded-2xl p-6">
           {loading ? (
             <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 rounded-xl bg-[#F3EAE3] animate-pulse" />)}</div>
+          ) : error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-700">
+              <p>{error}</p>
+              <Button variant="outline" onClick={load} className="mt-4 border-red-200 text-red-700 hover:bg-red-50">Try Again</Button>
+            </div>
           ) : orders.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-10 text-center text-[#6F5B55]">No orders yet. Orders from customers will appear here.</div>
           ) : (
