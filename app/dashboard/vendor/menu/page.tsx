@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { RoleGuard } from "@/components/dashboard/role-guard";
-import { apiFetch, apiUploadImage } from "@/lib/api";
+import { ImageUploadButton } from "@/components/upload/image-upload-button";
+import { apiFetch } from "@/lib/api";
 import type { MenuItem } from "@/lib/types";
 import { CATEGORIES } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
@@ -15,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import Image from "next/image";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Upload, ImageIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, ImageIcon } from "lucide-react";
 
 type FormState = {
   name: string; description: string; category: string; price: string; image: string; ingredients: string; isActive: boolean;
@@ -30,7 +31,6 @@ export default function VendorMenuPage() {
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [form, setForm] = useState<FormState>(empty);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   async function load() {
     setError("");
@@ -61,24 +61,6 @@ export default function VendorMenuPage() {
     setEditing(item);
     setForm({ name: item.name, description: item.description, category: item.category, price: String(item.price), image: item.image, ingredients: (item.ingredients || []).join(", "), isActive: item.isActive });
     setOpen(true);
-  }
-
-  async function handleImage(file?: File | null) {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { toast.error("Image must be 5MB or smaller."); return; }
-    setUploading(true);
-    try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.readAsDataURL(file);
-      });
-      const res = await apiUploadImage(base64, file.name.replace(/\.[^.]+$/, ""));
-      setForm((f) => ({ ...f, image: res.url }));
-      toast.success("Image uploaded.");
-    } catch (e: unknown) { toast.error((e instanceof Error ? e.message : "") || "Image upload failed."); }
-    finally { setUploading(false); }
   }
 
   async function save(e: React.FormEvent) {
@@ -136,10 +118,12 @@ export default function VendorMenuPage() {
                     <div className="space-y-2 sm:col-span-2">
                       <Label>Pizza Image *</Label>
                       <div className="flex flex-col sm:flex-row gap-3 items-start">
-                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-sm font-medium hover:bg-[#FBF6F1]">
-                          <Upload className="h-4 w-4" /> {uploading ? "Uploading..." : "Upload to ImgBB"}
-                          <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e)=>handleImage(e.target.files?.[0])} />
-                        </label>
+                        <ImageUploadButton
+                          purpose="menu"
+                          label="Upload Image"
+                          disabled={saving}
+                          onUploaded={(url) => setForm((f) => ({ ...f, image: url }))}
+                        />
                         <Input value={form.image} onChange={(e)=>setForm({...form,image:e.target.value})} className="bg-white flex-1" placeholder="Or paste image URL" />
                       </div>
                       {form.image ? <div className="mt-2 relative h-40 w-full max-w-xs overflow-hidden rounded-xl border border-border bg-white"><Image src={form.image} alt="Preview" fill className="object-cover" sizes="320px" /></div> : <div className="mt-2 flex h-40 w-full max-w-xs items-center justify-center rounded-xl border border-dashed border-border bg-white text-[#8A7A74]"><ImageIcon className="h-6 w-6" /></div>}
@@ -150,7 +134,7 @@ export default function VendorMenuPage() {
                   </div>
                   <div className="flex justify-end gap-3 pt-2">
                     <Button type="button" variant="outline" onClick={()=>setOpen(false)}>Cancel</Button>
-                    <Button type="submit" disabled={saving || uploading} className="bg-primary hover:bg-[#8E3225] rounded-full">{saving ? "Saving..." : editing ? "Save Changes" : "Create Item"}</Button>
+                    <Button type="submit" disabled={saving} className="bg-primary hover:bg-[#8E3225] rounded-full">{saving ? "Saving..." : editing ? "Save Changes" : "Create Item"}</Button>
                   </div>
                 </form>
               </DialogContent>

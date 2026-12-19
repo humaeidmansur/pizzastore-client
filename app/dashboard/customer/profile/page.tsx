@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
+import { ImageUploadButton } from "@/components/upload/image-upload-button";
 import { toast } from "sonner";
 import { authClient } from "@/app/lib/auth-client";
 
@@ -76,7 +77,21 @@ export function ProfileInner({ role }: { role: "customer" | "vendor" | "admin" }
               <div className="space-y-2"><Label htmlFor="name">Full name</Label><Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="bg-white" /></div>
               <div className="space-y-2"><Label htmlFor="phone">Phone number</Label><Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="bg-white" placeholder="Your phone number" /></div>
             </div>
-            <div className="space-y-2"><Label htmlFor="image">Profile image URL</Label><Input id="image" value={image} onChange={(e) => setImage(e.target.value)} className="bg-white" placeholder="https://..." /></div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="image">Profile image URL</Label>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                {role !== "customer" && (
+                  <ImageUploadButton
+                    purpose="profile"
+                    label="Upload Picture"
+                    disabled={saving}
+                    onUploaded={(url) => setImage(url)}
+                  />
+                )}
+                <Input id="image" value={image} onChange={(e) => setImage(e.target.value)} className="bg-white flex-1" placeholder="https://..." />
+              </div>
+              <p className="text-xs text-[#8A7A74]">New uploads are hosted on Cloudinary. Existing image URLs remain supported.</p>
+            </div>
             <div className="space-y-2"><Label htmlFor="address">Address</Label><Textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="bg-white" placeholder="Your address" /></div>
             <Button type="submit" disabled={saving} className="rounded-full bg-primary hover:bg-[#8E3225]">{saving ? "Saving..." : "Save Changes"}</Button>
           </form>

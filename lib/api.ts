@@ -18,9 +18,15 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   return data as T;
 }
 
-export async function apiUploadImage(imageBase64: string, name?: string) {
-  return apiFetch<{ success: boolean; url: string }>("/upload/image", {
+export type UploadPurpose = "menu" | "profile";
+
+export async function apiUploadImage(
+  imageBase64: string,
+  name?: string,
+  purpose: UploadPurpose = "menu"
+) {
+  return apiFetch<{ success: boolean; url: string; publicId?: string; provider?: string }>("/upload/image", {
     method: "POST",
-    body: JSON.stringify({ imageBase64, name }),
+    body: JSON.stringify({ imageBase64, name, purpose }),
   });
 }

@@ -7,7 +7,7 @@ Next.js App Router frontend for PizzaHub.
 - Better Auth client integration (email/password + Google)
 - Role-based dashboards: customer, vendor, admin
 - Customer: browse/search/filter/sort menu, cart, place order, order history, cancel pending, profile
-- Vendor: menu CRUD with ImgBB upload, order management (accept/reject/delivered), subscription page
+- Vendor: menu CRUD with Cloudinary upload, profile picture upload, order management (accept/reject/delivered), subscription page
 - Admin: stats, users/roles, menu approvals, orders, transactions
 - Responsive UI with Tailwind + shadcn/ui + Lucide + Framer Motion
 
@@ -37,6 +37,7 @@ See .env.example.
 - BETTER_AUTH_SECRET / BETTER_AUTH_URL / NEXT_PUBLIC_APP_URL
 - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
 - BACKEND_API_URL - Express API base URL used by proxy route
+- Cloudinary credentials are configured only in the Express server environment; never add the API secret to the client.
 
 ## API Proxy
 Browser calls go to /api/backend/* (Next.js route handler) and are forwarded to the Express server with cookies.
@@ -44,3 +45,4 @@ Browser calls go to /api/backend/* (Next.js route handler) and are forwarded to 
 ## Notes
 - Do not commit .env* secrets.
 - Server-side validation/authorization is the source of truth.
+- Cloudinary images are allowed through `next/image` remote patterns; existing ImgBB, Unsplash, and Google image URLs remain allowed.
