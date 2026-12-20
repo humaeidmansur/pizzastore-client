@@ -1,41 +1,116 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Pizza, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Pizza, Mail, Lock, Eye, EyeOff, ShieldCheck, Store, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/app/lib/auth-client";
+import { cn } from "@/lib/utils";
+
+type LoginRole = "customer" | "vendor" | "admin";
+
+const ROLE_CONFIG: Record<LoginRole, { label: string; description: string; icon: typeof UserRound; destination: string }> = {
+  customer: { label: "Login as Customer", description: "Order and track pizzas", icon: UserRound, destination: "/dashboard/customer" },
+  vendor: { label: "Login as Vendor", description: "Manage menu and orders", icon: Store, destination: "/dashboard/vendor" },
+  admin: { label: "Login as Admin", description: "Manage the platform", icon: ShieldCheck, destination: "/dashboard/admin" },
+};
+
+const ROLE_STORAGE_KEY = "pizzahub_login_role_intent";
+
+function readStoredRole(): LoginRole {
+  if (typeof window === "undefined") return "customer";
+  const stored = window.sessionStorage.getItem(ROLE_STORAGE_KEY) as LoginRole | null;
+  return stored && stored in ROLE_CONFIG ? stored : "customer";
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const search = useSearchParams();
-  const next = search.get("next") || "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [selectedRole, setSelectedRole] = useState<LoginRole>(() => readStoredRole());
+
+  function rememberRole(role: LoginRole) {
+    setSelectedRole(role);
+    window.sessionStorage.setItem(ROLE_STORAGE_KEY, role);
+  }
+
+  const verifyRoleAndRoute = useCallback(async (intendedRole: LoginRole, options?: { silent?: boolean }) => {
+    const res = await fetch("/api/backend/users/me", { credentials: "include", cache: "no-store" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      await authClient.signOut();
+      const message = data?.message || "Unable to verify your account role.";
+      if (!options?.silent) setError(message);
+      return false;
+    }
+
+    const actualRole = data?.user?.role as LoginRole | undefined;
+    if (!actualRole || !(actualRole in ROLE_CONFIG)) {
+      await authClient.signOut();
+      if (!options?.silent) setError("Your account role could not be verified. Please contact support.");
+      return false;
+    }
+
+    if (actualRole !== intendedRole) {
+      await authClient.signOut();
+      if (!options?.silent) {
+        setError(`This account is registered as ${ROLE_CONFIG[actualRole].label.replace("Login as ", "")}. Please use the correct login option.`);
+      }
+      return false;
+    }
+
+    window.sessionStorage.removeItem(ROLE_STORAGE_KEY);
+    router.push(ROLE_CONFIG[actualRole].destination);
+    router.refresh();
+    return true;
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+    async function routeExistingSession() {
+      const { data } = await authClient.getSession();
+      if (!active || !data?.user) return;
+      const stored = window.sessionStorage.getItem(ROLE_STORAGE_KEY) as LoginRole | null;
+      if (stored) {
+        await verifyRoleAndRoute(stored, { silent: true });
+        return;
+      }
+      const res = await fetch("/api/backend/users/me", { credentials: "include", cache: "no-store" });
+      const payload = await res.json().catch(() => ({}));
+      const actualRole = payload?.user?.role as LoginRole | undefined;
+      if (!active || !actualRole || !(actualRole in ROLE_CONFIG)) return;
+      router.replace(ROLE_CONFIG[actualRole].destination);
+    }
+    void routeExistingSession();
+    return () => { active = false; };
+  }, [router, verifyRoleAndRoute]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const { error } = await authClient.signIn.email({ email, password, callbackURL: next });
-    setLoading(false);
-    if (error) {
-      setError(error.message || "Invalid email or password.");
-      return;
+    try {
+      const { error: signInError } = await authClient.signIn.email({ email, password });
+      if (signInError) {
+        setError(signInError.message || "Invalid email or password.");
+        return;
+      }
+      await verifyRoleAndRoute(selectedRole);
+    } finally {
+      setLoading(false);
     }
-    router.push(next);
-    router.refresh();
   }
 
   async function handleGoogle() {
     setError("");
-    await authClient.signIn.social({ provider: "google", callbackURL: next });
+    window.sessionStorage.setItem(ROLE_STORAGE_KEY, selectedRole);
+    await authClient.signIn.social({ provider: "google", callbackURL: "/login" });
   }
 
   return (
@@ -49,11 +124,50 @@ export default function LoginPage() {
             <span className="font-display text-3xl font-bold text-[#5A1712]">PizzaHub</span>
           </Link>
           <h1 className="mt-6 font-display text-3xl font-bold text-[#2A1A17]">Welcome back</h1>
-          <p className="mt-2 text-[#6F5B55]">Sign in to order your favorite pizza.</p>
+          <p className="mt-2 text-[#6F5B55]">Choose your account type, then sign in securely.</p>
         </div>
 
         <div className="surface rounded-2xl p-8">
           {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+          <div className="mb-5">
+            <p className="text-sm font-medium text-[#3A2A26] mb-3">Select login option</p>
+            <div className="grid gap-3">
+              {(Object.keys(ROLE_CONFIG) as LoginRole[]).map((role) => {
+                const config = ROLE_CONFIG[role];
+                const Icon = config.icon;
+                const active = selectedRole === role;
+                const isAdmin = role === "admin";
+                return (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => rememberRole(role)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all",
+                      active && !isAdmin && "border-primary bg-[#FBEAE6] ring-1 ring-primary/20",
+                      active && isAdmin && "border-[#2A1A17] bg-[#2A1A17] text-white ring-1 ring-[#D9A15B]/40",
+                      !active && !isAdmin && "border-border bg-white hover:border-primary/40",
+                      !active && isAdmin && "border-[#D7C6B8] bg-[#FBF6F1] hover:border-[#2A1A17]/40"
+                    )}
+                  >
+                    <span className={cn(
+                      "flex h-10 w-10 items-center justify-center rounded-lg",
+                      active && isAdmin ? "bg-[#D9A15B] text-[#2A1A17]" : isAdmin ? "bg-[#2A1A17] text-[#F6E7C8]" : "bg-[#F8EAE5] text-primary"
+                    )}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className={cn("block text-sm font-semibold", active && isAdmin ? "text-white" : "text-[#2A1A17]")}>{config.label}</span>
+                      <span className={cn("block text-xs", active && isAdmin ? "text-[#E8D8C8]" : "text-[#6F5B55]")}>{config.description}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-[#7A6963]">The selected option does not grant access. Your actual account role is verified after sign-in.</p>
+          </div>
+
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -72,8 +186,8 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
-            <Button type="submit" disabled={loading} className="w-full rounded-full bg-primary hover:bg-[#8E3225] h-11">
-              {loading ? "Signing in..." : "Sign In"}
+            <Button type="submit" disabled={loading} className={cn("w-full rounded-full h-11", selectedRole === "admin" ? "bg-[#2A1A17] hover:bg-[#1d1210] text-white" : "bg-primary hover:bg-[#8E3225]") }>
+              {loading ? "Signing in..." : ROLE_CONFIG[selectedRole].label}
             </Button>
           </form>
 
@@ -91,6 +205,7 @@ export default function LoginPage() {
           <p className="mt-6 text-center text-sm text-[#6F5B55]">
             Don&apos;t have an account? <Link href="/register" className="font-medium text-primary hover:underline">Create one</Link>
           </p>
+          <p className="mt-2 text-center text-xs text-[#8A7A74]">Public registration is available for customers and vendors only.</p>
         </div>
       </div>
     </div>

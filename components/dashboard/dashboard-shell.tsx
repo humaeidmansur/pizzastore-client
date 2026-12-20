@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Pizza, LayoutDashboard, ShoppingBag, User, Package, ShieldCheck, Users, CreditCard, LogOut, Menu } from "lucide-react";
+import { Pizza, LayoutDashboard, ShoppingBag, User, Package, ShieldCheck, Users, CreditCard, LogOut, Menu, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { authClient } from "@/app/lib/auth-client";
@@ -31,6 +31,7 @@ const navByRole: Record<string, NavItem[]> = {
     { href: "/dashboard/admin/menu", label: "Menu Approvals", icon: ShieldCheck },
     { href: "/dashboard/admin/orders", label: "Orders", icon: ShoppingBag },
     { href: "/dashboard/admin/users", label: "Users", icon: Users },
+    { href: "/dashboard/admin/transactions", label: "Transactions", icon: Receipt },
     { href: "/dashboard/admin/profile", label: "Profile", icon: User },
   ],
 };

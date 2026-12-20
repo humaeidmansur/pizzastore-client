@@ -3,8 +3,40 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { nextCookies } from "better-auth/next-js";
 
-const mongoClient = new MongoClient(process.env.MONGODB_URI!);
-const db = mongoClient.db(process.env.DB_NAME || "pizzahub");
+const uri = process.env.MONGODB_URI;
+if (!uri) {
+  throw new Error("MONGODB_URI is not configured for Better Auth");
+}
+
+const dbName = process.env.DB_NAME || "pizzahub";
+const globalForMongo = globalThis as unknown as {
+  _mongoClient?: MongoClient;
+  _mongoClientPromise?: Promise<MongoClient>;
+};
+
+const mongoClient =
+  globalForMongo._mongoClient ??
+  new MongoClient(uri, {
+    appName: "pizzahub-next-auth",
+    maxPoolSize: 5,
+    serverSelectionTimeoutMS: 10000,
+  });
+
+const mongoClientPromise =
+  globalForMongo._mongoClientPromise ??
+  mongoClient.connect().catch((error) => {
+    // Allow the next request to retry after a transient Atlas/network failure.
+    globalForMongo._mongoClientPromise = undefined;
+    throw error;
+  });
+
+// Cache across HMR and warm serverless invocations to avoid creating a new
+// MongoClient per request, which can exhaust Atlas connections and leave the
+// driver with closed/stale topology objects.
+globalForMongo._mongoClient = mongoClient;
+globalForMongo._mongoClientPromise = mongoClientPromise;
+
+const db = mongoClient.db(dbName);
 
 const appURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 const trustedOrigins = Array.from(
@@ -20,7 +52,10 @@ const trustedOrigins = Array.from(
 );
 
 export const auth = betterAuth({
-  database: mongodbAdapter(db),
+  database: mongodbAdapter(db, {
+    client: mongoClient,
+    transaction: false,
+  }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: appURL,
   trustedOrigins,

@@ -5,9 +5,9 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { RoleGuard } from "@/components/dashboard/role-guard";
 import { apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
-import { Users, Store, Pizza, ShoppingBag, DollarSign, Clock } from "lucide-react";
+import { Users, Store, Pizza, ShoppingBag, DollarSign, Clock, Receipt } from "lucide-react";
 
-type Stats = { totalUsers:number; customers:number; vendors:number; premiumVendors:number; totalMenuItems:number; pendingMenuItems:number; approvedMenuItems:number; totalOrders:number; pendingOrders:number; revenue:number; };
+type Stats = { totalUsers:number; customers:number; vendors:number; premiumVendors:number; totalMenuItems:number; pendingMenuItems:number; approvedMenuItems:number; totalOrders:number; pendingOrders:number; revenue:number; totalTransactions:number };
 
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -20,7 +20,7 @@ export default function AdminOverviewPage() {
     { label: "Vendors", value: stats?.vendors ?? 0, icon: Store, color: "bg-blue-50 text-blue-700" },
     { label: "Menu Items", value: stats?.totalMenuItems ?? 0, icon: Pizza, color: "bg-amber-50 text-amber-700" },
     { label: "Orders", value: stats?.totalOrders ?? 0, icon: ShoppingBag, color: "bg-purple-50 text-purple-700" },
-    { label: "Pending Approvals", value: stats?.pendingMenuItems ?? 0, icon: Clock, color: "bg-red-50 text-red-700" },
+    { label: "Transactions", value: stats?.totalTransactions ?? 0, icon: Receipt, color: "bg-emerald-50 text-emerald-700" },
     { label: "Revenue", value: formatPrice(stats?.revenue ?? 0), icon: DollarSign, color: "bg-green-50 text-green-700" },
   ];
 
@@ -37,7 +37,10 @@ export default function AdminOverviewPage() {
           ))}
         </div>
         <div className="mt-6 surface rounded-2xl p-6">
-          <h2 className="font-display text-2xl font-semibold text-[#2A1A17]">Platform Summary</h2>
+          <div className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-primary" />
+            <h2 className="font-display text-2xl font-semibold text-[#2A1A17]">Platform Summary</h2>
+          </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
             {[
               ["Customers", stats?.customers],
