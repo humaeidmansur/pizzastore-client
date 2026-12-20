@@ -1,8 +1,11 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
 @theme inline {
     --font-heading: var(--font-display);
@@ -52,7 +55,8 @@
     --color-brand-gold: #D9A15B;
 }
 
-:root {
+:root,
+[data-theme="light"] {
     --background: #FBF6F1;
     --foreground: #2A1A17;
     --card: #FFFDFC;
@@ -87,6 +91,40 @@
     --sidebar-ring: #D9A15B;
 }
 
+[data-theme="dark"] {
+    --background: #1A1412;
+    --foreground: #F5ECE8;
+    --card: #241C1A;
+    --card-foreground: #F5ECE8;
+    --popover: #241C1A;
+    --popover-foreground: #F5ECE8;
+    --primary: #D45A48;
+    --primary-foreground: #FFF8F5;
+    --secondary: #332826;
+    --secondary-foreground: #F5ECE8;
+    --muted: #332826;
+    --muted-foreground: #CFC0B8;
+    --accent: #3A2C29;
+    --accent-foreground: #F6D7CF;
+    --destructive: #E05A4A;
+    --border: #4A3A36;
+    --input: #4A3A36;
+    --ring: #D9A15B;
+    --chart-1: #E06A58;
+    --chart-2: #E3B06A;
+    --chart-3: #F0C9A0;
+    --chart-4: #E07A5F;
+    --chart-5: #F2D7C9;
+    --sidebar: #140F0E;
+    --sidebar-foreground: #F5ECE8;
+    --sidebar-primary: #D9A15B;
+    --sidebar-primary-foreground: #2A1A17;
+    --sidebar-accent: #3A2622;
+    --sidebar-accent-foreground: #FFF8F5;
+    --sidebar-border: rgba(255,255,255,0.10);
+    --sidebar-ring: #D9A15B;
+}
+
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { scroll-behavior: smooth; }
@@ -99,3 +137,33 @@
   .section-pad { @apply py-16 md:py-24; }
   .surface { @apply bg-card border border-border/70 shadow-[0_8px_30px_rgba(90,23,18,0.06)]; }
 }
+
+/* Dark-mode compatibility for existing hardcoded brand colors (preserves light design). */
+[data-theme="dark"] .bg-\[\#FBF6F1\] { background-color: var(--background) !important; }
+[data-theme="dark"] .bg-\[\#FBF6F1\]\/95 { background-color: rgb(26 20 18 / 0.95) !important; }
+[data-theme="dark"] .bg-white { background-color: var(--card) !important; }
+[data-theme="dark"] .bg-white\/70 { background-color: rgb(36 28 26 / 0.8) !important; }
+[data-theme="dark"] .text-\[\#2A1A17\] { color: var(--foreground) !important; }
+[data-theme="dark"] .text-\[\#3A2A26\] { color: var(--foreground) !important; }
+[data-theme="dark"] .text-\[\#4A3A35\] { color: #E6D8D1 !important; }
+[data-theme="dark"] .text-\[\#5A4A45\] { color: #D8C9C2 !important; }
+[data-theme="dark"] .text-\[\#6F5B55\] { color: #D2C2BA !important; }
+[data-theme="dark"] .text-\[\#7A6963\] { color: #CDBCB4 !important; }
+[data-theme="dark"] .text-\[\#8A7A74\] { color: #C7B6AE !important; }
+[data-theme="dark"] .text-\[\#5A1712\] { color: #F2D7C9 !important; }
+[data-theme="dark"] .border-\[\#D9C4B8\] { border-color: #5A4540 !important; }
+[data-theme="dark"] .border-\[\#E8D2C8\] { border-color: #5A4540 !important; }
+[data-theme="dark"] .bg-\[\#F8EAE5\] { background-color: #3A2825 !important; }
+[data-theme="dark"] .bg-\[\#FBEAE6\] { background-color: #3A2825 !important; }
+[data-theme="dark"] .bg-\[\#F3EAE3\] { background-color: #332826 !important; }
+[data-theme="dark"] .bg-\[\#F8F1EC\] { background-color: #2A2220 !important; }
+[data-theme="dark"] .bg-\[\#E8D2C8\] { background-color: #4A3632 !important; }
+[data-theme="dark"] .bg-\[\#FFF7F4\] { background-color: #2A2220 !important; }
+[data-theme="dark"] .bg-\[\#EEDDD5\]\/60 { background-color: rgb(74 54 50 / 0.45) !important; }
+[data-theme="dark"] .bg-\[\#F3D8CF\]\/50 { background-color: rgb(74 54 50 / 0.25) !important; }
+[data-theme="dark"] .bg-\[\#F7E7D7\] { background-color: #332826 !important; }
+[data-theme="dark"] .hover\:bg-white:hover { background-color: #332826 !important; }
+[data-theme="dark"] .text-primary { color: #E07A67 !important; }
+[data-theme="dark"] .bg-primary .text-primary,
+[data-theme="dark"] .bg-primary { color: #FFF8F5; }
+[data-theme="dark"] .shadow-\[0_2px_20px_rgba\(90\,23\,18\,0\.08\)\] { box-shadow: 0 2px 20px rgba(0,0,0,0.35) !important; }

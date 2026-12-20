@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { authClient } from "@/app/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -73,6 +74,7 @@ export function SiteNavbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
+          <ThemeToggle />
           {!isPending && user ? (
             <>
               {role === "customer" && (
@@ -112,40 +114,43 @@ export function SiteNavbar() {
           )}
         </div>
 
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger render={<Button variant="ghost" size="icon" className="text-[#5A1712] md:hidden" />}>
-            <Menu className="h-6 w-6" />
-          </SheetTrigger>
-          <SheetContent side="right" className="bg-[#FBF6F1] w-[300px] p-0">
-            <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-            <div className="flex h-full flex-col p-6">
-              <Link href="/" onClick={() => setOpen(false)} className="mb-8 flex items-center gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><Pizza className="h-5 w-5" /></span>
-                <span className="font-display text-2xl font-bold text-[#5A1712]">PizzaHub</span>
-              </Link>
-              <nav className="flex flex-col gap-4">
-                {navLinks.map((link) => (
-                  <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className={cn("text-base font-medium py-2 border-b border-border/60", pathname === link.href ? "text-primary" : "text-[#4A3A35]")}>
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-              <div className="mt-auto flex flex-col gap-3 pt-8">
-                {!isPending && user ? (
-                  <>
-                    <Link href={dashboardHref(role)} onClick={() => setOpen(false)}><Button variant="outline" className="w-full">Dashboard</Button></Link>
-                    <Button onClick={() => { handleSignOut(); setOpen(false); }} className="w-full bg-primary text-primary-foreground">Sign Out</Button>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/login" onClick={() => setOpen(false)}><Button variant="outline" className="w-full">Sign In</Button></Link>
-                    <Link href="/register" onClick={() => setOpen(false)}><Button className="w-full bg-primary text-primary-foreground">Create Account</Button></Link>
-                  </>
-                )}
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger render={<Button variant="ghost" size="icon" className="text-[#5A1712]" />}>
+              <Menu className="h-6 w-6" />
+            </SheetTrigger>
+            <SheetContent side="right" className="bg-[#FBF6F1] w-[300px] p-0">
+              <SheetTitle className="sr-only">Navigation menu</SheetTitle>
+              <div className="flex h-full flex-col p-6">
+                <Link href="/" onClick={() => setOpen(false)} className="mb-8 flex items-center gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><Pizza className="h-5 w-5" /></span>
+                  <span className="font-display text-2xl font-bold text-[#5A1712]">PizzaHub</span>
+                </Link>
+                <nav className="flex flex-col gap-4">
+                  {navLinks.map((link) => (
+                    <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className={cn("text-base font-medium py-2 border-b border-border/60", pathname === link.href ? "text-primary" : "text-[#4A3A35]")}>
+                      {link.label}
+                    </Link>
+                  ))}
+                </nav>
+                <div className="mt-auto flex flex-col gap-3 pt-8">
+                  {!isPending && user ? (
+                    <>
+                      <Link href={dashboardHref(role)} onClick={() => setOpen(false)}><Button variant="outline" className="w-full">Dashboard</Button></Link>
+                      <Button onClick={() => { handleSignOut(); setOpen(false); }} className="w-full bg-primary text-primary-foreground">Sign Out</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href="/login" onClick={() => setOpen(false)}><Button variant="outline" className="w-full">Sign In</Button></Link>
+                      <Link href="/register" onClick={() => setOpen(false)}><Button className="w-full bg-primary text-primary-foreground">Create Account</Button></Link>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </SheetContent>
-        </Sheet>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </header>
   );
